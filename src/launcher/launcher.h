@@ -50,7 +50,8 @@ bool path_is_file(const std::string &p);
 double disk_free_gb(const std::string &folder);           // of the drive the folder is (or would be) on; <0 unknown
 std::string drive_of(const std::string &folder);
 void reveal_in_folder(const std::string &file);            // a file manager with the file selected
-bool single_instance(const char *title);                   // false: another launcher runs (brought to the front)
+bool single_instance(const char *title, bool quiet = false);   // false: another launcher runs (brought to the front;
+                                                              // quiet: --prepare, nobody to see a window or a message)
 void window_dark_title(SDL_Window *w);
 Lang system_lang();
 int logical_cpus();
@@ -113,7 +114,7 @@ void ui_drop(const char *path);            // a folder dropped onto the window
 bool ui_close_request();                   // the window's close button: true to close now (a build asks first)
 void ui_demo(const char *name);             // development: a screen with sample data
 void ui_play_mode();                       // --play: the graphics prepared, then the game, the window only if needed
-void ui_prepare_mode(const std::string &dump);   // --prepare --game <dump>: the build, no window, progress lines on stdout
+void ui_prepare_mode(const std::string &dump);   // --prepare [--game=<dump>]: the build, no window, progress lines on stdout
 int ui_prepare_code();                     // --prepare, after closing: the exit code (0: the game is built)
 bool ui_window_wanted();                   // false while --play has nothing to show, and for --prepare
 bool ui_quit_wanted();                     // --play: the graphics prepared, the game to start; --prepare: the build over

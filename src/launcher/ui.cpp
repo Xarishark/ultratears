@@ -232,6 +232,7 @@ static struct {
     double eta = -1;          // of the running step, from its progress events
     bool failed = false, done = false, cancel_q = false, close_after_cancel = false;
     std::string fail_text;
+    std::string err_code;     // setup.py's code of the last error (--prepare: dump_* asks for another dump)
     Json hw;                  // the hardware cases
     bool hw_asked = false;
     // folder dialogs answer on another thread
@@ -618,6 +619,7 @@ static void start_build_state() {
         U.weight[i] = defaults[i], U.frac[i] = 0;
     U.eta = -1, U.failed = U.done = U.cancel_q = U.hw_asked = U.stopping = false;
     U.fail_text.clear();
+    U.err_code.clear();
     U.hw = Json();
 }
 
@@ -710,6 +712,7 @@ static void on_event(const Json &e) {
     } else if (ev == "error") {
         U.failed = true;
         std::string code = e["code"].str();
+        U.err_code = code;
         Row *r = row_of(e["id"].str());
         std::string t = has_text(code.c_str()) ? Tf(code.c_str(), e["args"]) : T("error_generic");
         if (r) {
@@ -2942,9 +2945,25 @@ void ui_prepare_mode(const std::string &dump) {
 #ifdef _WIN32
     U.platform = "windows";   // no tar for the Steam Deck
 #endif
+    PREP.on = true;
+    // the step runs again after every new release: a game already built by this package is left as it is (an update
+    // makes it stale: setup.py recorded the package it was built by)
+    if (installed() && data_ready() && !stale()) {
+        SDL_Log("prepare: the game in %s is built by this package already", U.install.c_str());
+        printf("progress 1 Already built\n");
+        fflush(stdout);
+        U.done = PREP.finished = true;
+        return;
+    }
+    // without the dump (deleted since the first build) only the game data already taken into data/ can build it
+    if (dump.empty() && !data_ready()) {
+        SDL_Log("prepare: no game data in %s yet", U.install.c_str());
+        fprintf(stderr, "The game is not built yet: choose the folder with exefs and romfs again.\n");
+        PREP.finished = true;
+        return;
+    }
     U.dump = dump;
     U.dump_st = data_ready() ? D_DATA : D_OK;   // setup.py checks the dump itself
-    PREP.on = true;
     start_build();
 }
 
@@ -2964,17 +2983,30 @@ static void prepare_progress() {
 
 static void prepare_failed() {
     SDL_Log("prepare: the build failed: %s", U.fail_text.c_str());
+    std::string err;
     for (int i = 0; i < n_rows(); i++)
-        if (U.rows[i].st == R_ERROR)
+        if (U.rows[i].st == R_ERROR) {
             SDL_Log("prepare: %s: %s", U.rows[i].id, U.rows[i].err.c_str());
+            err = U.rows[i].err;
+        }
+    // the dump given is not one the game can be built from (setup.py's dump_* errors): the other launcher asks for it again
+    if (U.dump_st != D_DATA && !U.err_code.compare(0, 5, "dump_")) {
+        printf("wrong-input game %s\n", err.c_str());
+        fflush(stdout);
+    }
+    if (PREP.declined)   // the reason, last
+        SDL_Log("This PC did not pass the game's hardware check (above): UltraTears Launcher's own window can build anyway.");
 }
 
 static void prepare_poll() {   // every frame
     if (!PREP.on || PREP.finished)
         return;
     if (U.hw_asked && U.build) {
-        for (size_t i = 0; i < U.hw.size(); i++)
-            SDL_Log("prepare: hardware check: %s (%s)", U.hw[i]["code"].str().c_str(), U.hw[i]["sev"].str().c_str());
+        for (size_t i = 0; i < U.hw.size(); i++) {
+            std::string code = U.hw[i]["code"].str();
+            SDL_Log("prepare: hardware check: %s (%s)", has_text(code.c_str()) ? Tf(code.c_str(), U.hw[i]["args"]).c_str()
+                                                                               : code.c_str(), U.hw[i]["sev"].str().c_str());
+        }
         SDL_Log("prepare: not building for this PC: the launcher's own window can build anyway");
         PREP.declined = true;
         U.hw_asked = false;

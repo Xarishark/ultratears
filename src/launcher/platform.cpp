@@ -141,11 +141,15 @@ void reveal_in_folder(const std::string &file) {
 #endif
 }
 
-bool single_instance(const char *title) {
+bool single_instance(const char *title, bool quiet) {
 #ifdef _WIN32
     g_instance = CreateMutexW(nullptr, TRUE, L"Local\\UltraTearsLauncher");
     if (GetLastError() != ERROR_ALREADY_EXISTS)
         return true;
+    if (quiet) {
+        SDL_Log("another launcher is running: this one ends");
+        return false;
+    }
     HWND other = FindWindowW(nullptr, wide(title).c_str());
     if (other) {
         ShowWindow(other, SW_RESTORE);
@@ -164,7 +168,8 @@ bool single_instance(const char *title) {
     if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
         close(fd);
         SDL_Log("another launcher is running (%s is locked): this one ends", lock.c_str());
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, T("already_running"), nullptr);
+        if (!quiet)
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, T("already_running"), nullptr);
         return false;
     }
     g_instance_fd = fd;   // stays open while the launcher runs

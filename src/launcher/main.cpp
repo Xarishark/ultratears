@@ -67,11 +67,21 @@ int main(int argc, char **argv) {
     }
     // --play (Steam's launch option, through the AppImage's AppRun): the graphics prepared, then the game, in its place
     bool play = argc > 1 && !SDL_strcmp(argv[1], "--play");
-    // --prepare --game <dump> (RecompLauncher's setup step): the build, without a window; the dump's folder is argv[3]
-    g_prepare = argc > 3 && !SDL_strcmp(argv[1], "--prepare") && !SDL_strcmp(argv[2], "--game");
+    // --prepare [--game=<dump>] (RecompLauncher's setup step): the build, without a window. Without the dump's folder
+    // (its copy deleted since the first build) the build goes on from the game data already in data/
+    g_prepare = argc > 1 && !SDL_strcmp(argv[1], "--prepare");
+    std::string prepare_dump;
+    for (int i = 2; g_prepare && i < argc; i++)
+        if (!SDL_strncmp(argv[i], "--game=", 7))
+            prepare_dump = argv[i] + 7;
+        else if (!SDL_strcmp(argv[i], "--game") && i + 1 < argc)
+            prepare_dump = argv[++i];
     const char *dev_shot = SDL_getenv("ULTRS_LAUNCHER_SHOT");   // development screenshots run beside a real launcher
-    if (!(dev_shot && *dev_shot) && !single_instance(TITLE))
+    if (!(dev_shot && *dev_shot) && !single_instance(TITLE, g_prepare)) {
+        if (g_prepare)   // the reason, last: the other launcher's setup step shows the last lines
+            fprintf(stderr, "UltraTears Launcher is open (maybe building the game): close it, then set up again.\n");
         return g_prepare ? 4 : 0;   // another launcher is open (maybe building): not a built game
+    }
     SDL_SetHint(SDL_HINT_APP_NAME, "UltraTears Launcher");
     // the gamepad too: ImGui's SDL backend opens controllers only with it (the Steam Deck's own controls, any pad)
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD))
@@ -114,7 +124,7 @@ int main(int argc, char **argv) {
     if (play)
         ui_play_mode();
     if (g_prepare)
-        ui_prepare_mode(argv[3]);
+        ui_prepare_mode(prepare_dump);
     int frame = 0;
     bool shown = false;
 
