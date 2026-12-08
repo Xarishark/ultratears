@@ -31,8 +31,7 @@
   "saves": ["{install}/userdata"],
   "folders": {
     "game": [{ "path": "{install}/data" }],
-    "saves": [{ "path": "{install}/userdata" }],
-    "logs": [{ "path": "{install}" }]
+    "saves": [{ "path": "{install}/userdata" }]
   },
   "settings": [
     {
@@ -158,7 +157,6 @@
     }
   ],
   "actions": [
-    { "id": "saves", "label": "Saves", "help": "Your saves and profile.", "open": "saves" },
-    { "id": "logs", "label": "Log", "help": "ultratears.log: send it with a bug report.", "open": "logs" }
+    { "id": "saves", "label": "Saves", "help": "Your saves and profile.", "open": "saves" }
   ]
 }
