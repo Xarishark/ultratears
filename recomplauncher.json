@@ -3,40 +3,36 @@
   "format": 1,
   "name": "UltraTears",
   "repo": "kuraeow/ultratears",
-  "game": {
-    "kind": "folder",
-    "label": "Your own dump of The Legend of Zelda: Tears of the Kingdom with update 1.4.3, as plain folders: the folder that holds exefs and romfs. Encrypted packages (.nsp, .xci) are not accepted.",
-    "check": { "file": "exefs/main" }
-  },
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your own dump of The Legend of Zelda: Tears of the Kingdom with update 1.4.3, as plain folders: the folder that holds exefs and romfs. Encrypted packages (.nsp, .xci) are not accepted.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "exefs/main", "ids": ["0100F2C0115B6000"] }
+    }
+  ],
   "start": {
-    "program": ["UltraTears.exe", "UltraTears/linux/ultratears", "linux/ultratears"]
+    "program": ["UltraTears.exe", "linux/ultratears"]
   },
   "prepare": {
     "program": ["UltraTears Launcher.exe", "UltraTears.AppImage"],
-    "args": ["--prepare", "--game", "{game}"],
+    "args": ["--prepare", "--game={input:game}"],
     "label": "Building the game from your dump (about 30 minutes)",
-    "timeout": 21600
+    "done": ["{install}/ultratears.cfg", "{install}/data/exefs/main", "{install}/data/romfs/romfs.bin"],
+    "keeps_copy": true
   },
   "config": [
     {
       "id": "main",
       "format": "ini",
-      "file": [
-        { "path": "{install}/UltraTears/ultratears.cfg", "if": "{install}/UltraTears/ultratears.cfg" },
-        { "path": "{install}/ultratears.cfg" }
-      ]
+      "file": [{ "path": "{install}/ultratears.cfg" }]
     }
   ],
-  "saves": ["{install}/userdata", "{install}/UltraTears/userdata"],
+  "saves": ["{install}/userdata"],
   "folders": {
-    "saves": [
-      { "path": "{install}/UltraTears/userdata", "if": "{install}/UltraTears/userdata" },
-      { "path": "{install}/userdata" }
-    ],
-    "logs": [
-      { "path": "{install}/UltraTears", "if": "{install}/UltraTears/ultratears.cfg" },
-      { "path": "{install}" }
-    ]
+    "game": [{ "path": "{install}/data" }],
+    "saves": [{ "path": "{install}/userdata" }],
+    "logs": [{ "path": "{install}" }]
   },
   "settings": [
     {
