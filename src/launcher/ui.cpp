@@ -3129,8 +3129,13 @@ void ui_init(SDL_Window *w) {
     }
     update_cleanup(U.root);
     // updates: one question to GitHub at every start, in the background (no answer: nothing shown); a release found
-    // stays offered until it is installed
-    U.upd.version = U.set.get("update_version");
+    // stays offered until it is installed. Started by RecompLauncher (RECOMPLAUNCHER=1), which installs and updates the
+    // releases itself: nothing is looked for, offered or downloaded here
+    const char *rl = SDL_getenv("RECOMPLAUNCHER");
+    bool own_updates = !(rl && !SDL_strcmp(rl, "1"));
+    if (!own_updates)
+        SDL_Log("updates: RecompLauncher keeps this up to date, none looked for here");
+    U.upd.version = own_updates ? U.set.get("update_version") : "";
     // only a release newer than this package: one found while an older build was here (a test build before that release,
     // or the folder updated by hand since) is forgotten instead of offered as an "update" to an older version
     if (!U.upd.version.empty() && !U.version.empty() && !version_newer(U.upd.version, U.version)) {
@@ -3145,7 +3150,7 @@ void ui_init(SDL_Window *w) {
         U.upd.size = SDL_strtoull(U.set.get("update_size").c_str(), nullptr, 10);
         U.has_upd = !U.upd.url.empty() && !U.upd.sha256.empty();
     }
-    if (U.set.get("updates") != "off" && !U.version.empty() && !python_path(U.root).empty())
+    if (own_updates && U.set.get("updates") != "off" && !U.version.empty() && !python_path(U.root).empty())
         update_check_start(U.version);
     ImGuiStyle &st = ImGui::GetStyle();
     st.WindowPadding = ImVec2(0, 0);
